@@ -1,0 +1,49 @@
+# Putting J on the web
+
+This version keeps your API keys on a server instead of in the browser. That's the change that makes it safe to have a public URL — and because the site is served over HTTPS, the microphone works without any local setup.
+
+```
+jarvis-web/
+  api/chat.js      talks to Anthropic, holds your key
+  api/speak.js     talks to ElevenLabs, holds your key
+  public/index.html  the app
+```
+
+## Deploy
+
+1. Put this folder in a GitHub repo (private is fine).
+
+2. Go to vercel.com, sign in with GitHub, and import the repo. Accept the defaults — no build step, no framework.
+
+3. Before deploying, add environment variables under **Settings → Environment Variables**:
+
+   | Name | Value |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | your key from console.anthropic.com |
+   | `ACCESS_CODE` | any long random string you invent |
+   | `ELEVENLABS_API_KEY` | optional, for the voice |
+   | `MODEL` | optional, defaults to `claude-sonnet-5` |
+
+4. Deploy. You'll get a URL like `jarvis-yourname.vercel.app`.
+
+5. Open it, go to Settings, and enter your access code. That code is what stops strangers from spending your API budget.
+
+## Add your own domain
+
+In Vercel, **Settings → Domains**. Point a domain you own at it. HTTPS is automatic.
+
+## Add it to your iPhone or iPad
+
+Open the URL in Safari, tap Share, then **Add to Home Screen**. It gets an icon and opens without browser chrome — close enough to a real app for daily use.
+
+## What this does not do yet
+
+- **No real accounts.** One shared access code. Fine for you; not fine the moment a second person needs their own history.
+- **No database.** Your focus text and conversation log still live in the browser, so they don't follow you between devices. Moving these to Postgres is the next real piece of work.
+- **No spend cap.** Anthropic's console has budget alerts — set one before you forget.
+- **No streaming.** It waits for the whole reply before speaking. This is the biggest thing standing between it and feeling fast.
+- **No calendar.** Google OAuth is a separate build.
+
+## Costs
+
+Vercel's hobby tier is free and enough for one user. A domain runs about $12 a year. Everything else is API usage — conversation is cents; ElevenLabs charges by the character, so long spoken answers add up faster than you'd expect.
