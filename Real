@@ -1,0 +1,52 @@
+module.exports = async (req, res) => {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const code = process.env.ACCESS_CODE;
+  if (!code || req.headers["x-access-code"] !== code) {
+    return res.status(401).json({ error: "Wrong access code" });
+  }
+
+  if (!process.env.ELEVENLABS_API_KEY) {
+    return res.status(503).json({ error: "No voice configured" });
+  }
+
+  const body = req.body || {};
+  const text = String(body.text || "").slice(0, 2500);
+  const voiceId = String(body.voiceId || process.env.VOICE_ID || "").trim();
+
+  if (!text) return res.status(400).json({ error: "No text" });
+  if (!/^[A-Za-z0-9]+$/.test(voiceId)) return res.status(400).json({ error: "Bad voice id" });
+
+  try {
+    const r = await fetch(
+      "https://api.elevenlabs.io/v1/text-to-speech/" + voiceId + "?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": process.env.ELEVENLABS_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          text: text,
+          model_id: "eleven_turbo_v2_5",
+          voice_settings: { stability: 0.4, similarity_boost: 0.75 },
+        }),
+      }
+    );
+
+    if (!r.ok) {
+      console.error("ElevenLabs error", r.status);
+      return res.status(r.status).json({ error: "Voice service failed" });
+    }
+
+    const buf = Buffer.from(await r.arrayBuffer());
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(buf);
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ error: "Request failed" });
+  }
+};
